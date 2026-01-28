@@ -319,6 +319,53 @@ mod tests {
         assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
     }
 
+    #[actix_rt::test]
+    async fn test_update_user_with_malformed_json_returns_bad_request() {
+        let app = test::init_service(App::new().configure(configure_app)).await;
+        let req = test::TestRequest::put()
+            .uri("/users/1")
+            .insert_header(("content-type", "application/json"))
+            .set_payload(r#"{not valid json at all"#)
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+
+        assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[actix_rt::test]
+    async fn test_update_user_with_empty_body_returns_bad_request() {
+        let app = test::init_service(App::new().configure(configure_app)).await;
+        let req = test::TestRequest::put()
+            .uri("/users/1")
+            .insert_header(("content-type", "application/json"))
+            .set_payload("")
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+
+        assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[actix_rt::test]
+    async fn test_get_user_with_uuid_format_returns_not_found() {
+        let app = test::init_service(App::new().configure(configure_app)).await;
+        // UUID format should fail since the endpoint expects an integer
+        let req = test::TestRequest::get()
+            .uri("/users/550e8400-e29b-41d4-a716-446655440000")
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+
+        assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[actix_rt::test]
+    async fn test_delete_user_with_invalid_id_returns_not_found() {
+        let app = test::init_service(App::new().configure(configure_app)).await;
+        let req = test::TestRequest::delete().uri("/users/invalid").to_request();
+        let resp = test::call_service(&app, req).await;
+
+        assert_eq!(resp.status(), StatusCode::NOT_FOUND);
+    }
+
     // ============================================================================
     // Posts Endpoint Tests - Success Cases
     // ============================================================================
@@ -413,6 +460,31 @@ mod tests {
         let resp = test::call_service(&app, req).await;
 
         assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[actix_rt::test]
+    async fn test_create_post_with_malformed_json_returns_bad_request() {
+        let app = test::init_service(App::new().configure(configure_app)).await;
+        let req = test::TestRequest::post()
+            .uri("/posts")
+            .insert_header(("content-type", "application/json"))
+            .set_payload(r#"{broken json syntax"#)
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+
+        assert_eq!(resp.status(), StatusCode::BAD_REQUEST);
+    }
+
+    #[actix_rt::test]
+    async fn test_get_post_with_uuid_format_returns_not_found() {
+        let app = test::init_service(App::new().configure(configure_app)).await;
+        // UUID format should fail since the endpoint expects an integer
+        let req = test::TestRequest::get()
+            .uri("/posts/550e8400-e29b-41d4-a716-446655440000")
+            .to_request();
+        let resp = test::call_service(&app, req).await;
+
+        assert_eq!(resp.status(), StatusCode::NOT_FOUND);
     }
 
     // ============================================================================
